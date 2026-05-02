@@ -4,6 +4,43 @@ import { X } from 'lucide-react';
 
 const Contact = ({ isMagnified = false }) => {
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitStatus, setSubmitStatus] = useState(null); // 'success' | 'error' | null
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+    setSubmitStatus(null);
+
+    const formData = new FormData(e.target);
+    formData.append("access_key", import.meta.env.VITE_WEB3FORMS_ACCESS_KEY);
+
+    try {
+      const response = await fetch("https://api.web3forms.com/submit", {
+        method: "POST",
+        body: formData
+      });
+
+      const data = await response.json();
+
+      if (data.success) {
+        setSubmitStatus('success');
+        e.target.reset();
+        // Close modal after 2 seconds on success
+        setTimeout(() => {
+          setIsFormOpen(false);
+          setSubmitStatus(null);
+        }, 2500);
+      } else {
+        setSubmitStatus('error');
+      }
+    } catch (error) {
+      setSubmitStatus('error');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   return (
     <section id={isMagnified ? undefined : "contact"} className="py-32 bg-white relative">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
@@ -93,7 +130,7 @@ const Contact = ({ isMagnified = false }) => {
               transition={{ type: 'spring', damping: 25, stiffness: 300 }}
             >
               <button 
-                onClick={() => setIsFormOpen(false)}
+                onClick={() => { setIsFormOpen(false); setSubmitStatus(null); }}
                 className="absolute top-4 right-4 text-secondary hover:text-accent transition-colors hover:rotate-90 duration-300 z-10"
               >
                 <X size={32} strokeWidth={3} />
@@ -101,25 +138,68 @@ const Contact = ({ isMagnified = false }) => {
               
               <h3 className="text-4xl md:text-5xl font-bold text-secondary uppercase mb-8 relative z-10">Get In Touch</h3>
               
-              <form className="flex flex-col gap-5 relative z-10" onSubmit={(e) => { e.preventDefault(); setIsFormOpen(false); }}>
+              <form className="flex flex-col gap-5 relative z-10" onSubmit={handleSubmit}>
                 <div>
                   <label className="block text-lg font-bold text-secondary uppercase mb-2 tracking-wider">Name</label>
-                  <input type="text" required className="w-full p-3 bg-gray-100 border-2 border-transparent focus:border-accent focus:bg-white focus:outline-none transition-colors text-lg font-medium" />
+                  <input 
+                    name="name"
+                    type="text" 
+                    required 
+                    disabled={isSubmitting || submitStatus === 'success'}
+                    className="w-full p-3 bg-gray-100 border-2 border-transparent focus:border-accent focus:bg-white focus:outline-none transition-colors text-lg font-medium disabled:opacity-50" 
+                  />
                 </div>
                 <div>
                   <label className="block text-lg font-bold text-secondary uppercase mb-2 tracking-wider">Email</label>
-                  <input type="email" required className="w-full p-3 bg-gray-100 border-2 border-transparent focus:border-accent focus:bg-white focus:outline-none transition-colors text-lg font-medium" />
+                  <input 
+                    name="email"
+                    type="email" 
+                    required 
+                    disabled={isSubmitting || submitStatus === 'success'}
+                    className="w-full p-3 bg-gray-100 border-2 border-transparent focus:border-accent focus:bg-white focus:outline-none transition-colors text-lg font-medium disabled:opacity-50" 
+                  />
                 </div>
                 <div>
                   <label className="block text-lg font-bold text-secondary uppercase mb-2 tracking-wider">Message</label>
-                  <textarea required rows="4" className="w-full p-3 bg-gray-100 border-2 border-transparent focus:border-accent focus:bg-white focus:outline-none transition-colors text-lg font-medium resize-none"></textarea>
+                  <textarea 
+                    name="message"
+                    required 
+                    rows="4" 
+                    disabled={isSubmitting || submitStatus === 'success'}
+                    className="w-full p-3 bg-gray-100 border-2 border-transparent focus:border-accent focus:bg-white focus:outline-none transition-colors text-lg font-medium resize-none disabled:opacity-50"
+                  ></textarea>
                 </div>
                 
-                <button type="submit" className="mt-2 group relative inline-flex items-center justify-center px-8 py-4 text-2xl font-bold text-white uppercase overflow-hidden w-full">
+                <AnimatePresence>
+                  {submitStatus === 'success' && (
+                    <motion.div 
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="p-4 bg-green-100 text-green-700 font-bold uppercase tracking-wide text-center"
+                    >
+                      Message Sent Successfully!
+                    </motion.div>
+                  )}
+                  {submitStatus === 'error' && (
+                    <motion.div 
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="p-4 bg-red-100 text-red-700 font-bold uppercase tracking-wide text-center"
+                    >
+                      Something went wrong. Please try again.
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                <button 
+                  type="submit" 
+                  disabled={isSubmitting || submitStatus === 'success'}
+                  className="mt-2 group relative inline-flex items-center justify-center px-8 py-4 text-2xl font-bold text-white uppercase overflow-hidden w-full disabled:opacity-50 disabled:cursor-not-allowed"
+                >
                   <span className="absolute inset-0 bg-secondary transition-transform duration-300 ease-out group-hover:translate-y-full"></span>
                   <span className="absolute inset-0 bg-primary transition-transform duration-300 ease-out -translate-y-full group-hover:translate-y-0"></span>
                   <span className="relative z-10 flex items-center gap-4 text-white">
-                    Send Message
+                    {isSubmitting ? 'Sending...' : submitStatus === 'success' ? 'Sent!' : 'Send Message'}
                   </span>
                 </button>
               </form>
